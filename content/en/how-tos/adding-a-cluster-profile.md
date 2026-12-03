@@ -356,6 +356,13 @@ See [Understanding Cluster Type](#understanding-cluster-type)
 - `secret`: name of the secret that holds the cluster profile information.  
 **IMPORTANT**: The name of the secret **MUST** be the same of what you have chosen in the previous step [Providing Credentials](#providing-credentials).
 
+To add a profile to a [cluster profile set](/architecture/step-registry/#cluster-profile-sets) such as `openshift-org-aws`,
+list it in the set's `set_members` in
+[`cluster-profiles-config.yaml`](https://github.com/openshift/release/blob/main/ci-operator/step-registry/cluster-profiles/cluster-profiles-config.yaml)
+and give it quota in the set's entry of `CLUSTER_PROFILE_SETS_CONFIG` in the
+[Boskos generator](https://github.com/openshift/release/blob/main/core-services/prow/02_config/generate-boskos.py).
+Tests must then request the set unless they are listed as exceptions.
+
 You can now open and merge a PR that holds the new profile definition.
 
 {{< alert title="Note" color="info" >}}

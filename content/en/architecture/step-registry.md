@@ -136,11 +136,15 @@ The following environment variables will be available to commands in a step:
 |`${SHARED_DIR}`|Directory on the step's filesystem where files shared between steps can be read and written.|Always.|
 |`${ARTIFACT_DIR}`|Directory on the step's filesystem where files should be placed to persist them in the job's artifacts.|Always.|
 |`${CLUSTER_PROFILE_DIR}`|Directory on the step's filesystem where credentials and configuration from the cluster profile are stored.|When the test as defined in a `ci-operator` configuration file sets a `cluster_profile.`|
+|`${CLUSTER_PROFILE_NAME}`|Name of the cluster profile in use; for a [cluster profile set](#cluster-profile-sets), the selected member.|When the test sets a `cluster_profile`.|
+|`${CLUSTER_PROFILE_SET_NAME}`|Name of the requested cluster profile set.|When the test uses a [cluster profile set](#cluster-profile-sets).|
 |`${KUBECONFIG}`| Path to `system:admin` credentials for the ephemeral OpenShift cluster under test.|After an ephemeral cluster has been installed.|
 |`${KUBEADMIN_PASSWORD_FILE}`| Path to the kubeadmin password file.|After an ephemeral cluster has been installed.|
 |`${RELEASE_IMAGE_INITIAL}`|Image pull specification for the initial release payload snapshot when the test began to run.|When the test imports or builds an `initial` release. See the [docs](/architecture/ci-operator/#describing-inclusion-in-an-openshift-release).|
 |`${RELEASE_IMAGE_LATEST}`|Image pull specification for the ephemeral release payload used to install the ephemeral OpenShift cluster.|When the test imports or builds a `latest` release. . See the [docs](/architecture/ci-operator/#describing-inclusion-in-an-openshift-release).|
 |`${LEASED_RESOURCE}`|The name of the resource leased to grant access to cloud quota. See [below](#leases).|When the test requires a lease.|
+|`${LEASE_PROXY_CLIENT_SH}`|Path to the client script for [acquiring leases inside a step](#acquiring-leases-inside-a-step).|Always.|
+|`${LEASE_PROXY_SERVER_URL}`|Address of the lease proxy used by that script.|When `ci-operator` is configured with a lease server, as in generated CI jobs.|
 |`${IMAGE_FORMAT}`|The registry location from which images built or imported for this test may be pulled.|Always except [claiming a cluster](/architecture/ci-operator/#testing-with-a-cluster-from-a-cluster-pool). Deprecated, use [dependencies](/architecture/ci-operator/#referencing-images) to provide tests with fully resolved pull specifications of images.|
 
 In addition to these variables, commands will also have a number of other environment variables available to them from
@@ -319,7 +323,7 @@ section of a `ci-operator` configuration using the multistage test design:
 tests:
 - as: e2e-steps # test name
   steps:
-    cluster_profile: aws
+    cluster_profile: openshift-org-aws
     workflow: origin-e2e
 {{< / highlight >}}
 
@@ -337,7 +341,7 @@ Example of a `ci-operator` configuration that overrides a workflow field:
 tests:
 - as: e2e-steps # test name
   steps:
-    cluster_profile: aws
+    cluster_profile: openshift-org-aws
     workflow: origin-e2e
     test:                     # this chain will be run for "test" instead of the one in the origin-e2e workflow
     - ref: origin-e2e-minimal
@@ -349,7 +353,7 @@ The configuration can also override a workflow field with a [full literal step](
 tests:
 - as: e2e-steps # test name
   steps:
-    cluster_profile: aws
+    cluster_profile: openshift-org-aws
     workflow: origin-e2e
     test:                     # this chain will be run for "test" instead of the one in the origin-e2e workflow
     - as: e2e-test
@@ -705,7 +709,9 @@ validation since at least one step declares that it uses the relevant parameter.
 ## Leases
 
 Tests can acquire leases for cloud quota (described in
-[this page](/architecture/quota-and-leases)) in two different ways:
+[this page](/architecture/quota-and-leases)) in two different ways, both of
+which hold the leases for the whole test. A step can also
+[lease a resource for part of its run](#acquiring-leases-inside-a-step).
 
 ### Implicit Lease Configuration with `cluster_profile`
 
@@ -717,10 +723,24 @@ on the cluster profile.
 tests:
 - as: implicit-lease
   steps:
-    cluster_profile: aws
+    cluster_profile: openshift-org-aws
     test:
     - # …
 {{< / highlight >}}
+
+#### Cluster Profile Sets
+
+`openshift-org-aws` above is a cluster profile set: a profile that lists several
+member profiles for the same cloud in `set_members`. Other sets include
+`openshift-org-gcp` and `openshift-org-azure`. The lease acquired for the test
+selects one member, whose credentials are mounted in `${CLUSTER_PROFILE_DIR}`;
+`${CLUSTER_PROFILE_NAME}` names that member and `${CLUSTER_PROFILE_SET_NAME}`
+the set. Steps should rely on these variables rather than on a specific member.
+
+The `openshift/release` configuration check rejects tests that use a member
+such as `aws` directly, except tests matched by
+`cluster_profile_sets_config.tests_exceptions` in
+[`cluster-profiles-config.yaml`](https://github.com/openshift/release/blob/main/ci-operator/step-registry/cluster-profiles/cluster-profiles-config.yaml).
 
 ### Explicit Lease Configuration
 
@@ -779,6 +799,41 @@ tests:
         env: GCP_LEASED_RESOURCE
       # …
 {{< / highlight >}}
+
+### Acquiring Leases Inside a Step
+
+A step that needs a resource for only part of its run can acquire and release a
+lease itself through the lease proxy that `ci-operator` serves to the test. The
+step sources the client script at `${LEASE_PROXY_CLIENT_SH}`, which uses
+`${LEASE_PROXY_SERVER_URL}`. When that variable is unset, for example outside
+CI, the functions acquire nothing and still succeed, so a step that needs a real
+lease should check for it:
+
+{{< highlight bash >}}
+: "${LEASE_PROXY_SERVER_URL:?no lease proxy, this step needs a real lease}"
+source "${LEASE_PROXY_CLIENT_SH}"
+
+if ! handle="$(lease__acquire --type=my-quota-slice --scope=step)"; then
+    echo "failed to acquire lease: ${handle}" >&2
+    exit 1
+fi
+trap 'lease__release --handle="${handle}"' EXIT
+resource="$(lease__cat --handle="${handle}")"
+# … use "${resource}" …
+lease__release --handle="${handle}" || exit 1
+trap - EXIT
+{{< / highlight >}}
+
+`--type` is a resource type of the [leasing server](/architecture/quota-and-leases).
+The lease is not released when the step exits: release it explicitly, as above,
+or it stays held until the job ends. With the default `--scope=test`, the lease
+is also recorded in `${SHARED_DIR}` so that a later step can release it with
+`lease__release --scope=test`.
+
+Prefer a [`leases`](#explicit-lease-configuration) entry when the resource is
+needed for most of the test or by several steps.
+[`ipi-install-install`](https://github.com/openshift/release/blob/main/ci-operator/step-registry/ipi/install/install/ipi-install-install-commands.sh)
+leases inside the step for tests that use an `openshift-org-*` set.
 
 ## Hierarchical Propagation
 
