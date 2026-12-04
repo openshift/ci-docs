@@ -91,6 +91,22 @@ CONFIG = {
 
 A test may access the name of the resource that was acquired using the `${LEASED_RESOURCE}` environment variable.
 
+## Resources for Cluster Profile Sets
+
+The same [generator](https://github.com/openshift/release/blob/main/core-services/prow/02_config/generate-boskos.py)
+configures each member of a [cluster profile set](/architecture/step-registry/#cluster-profile-sets) under
+`CLUSTER_PROFILE_SETS_CONFIG`. A member's `quota` sets per-region slots in the set's pool; a test holds one for its
+whole run. Its optional `install` count, set by hand rather than derived from `quota`, is the number of install lease
+slots for the set and member, shared across regions. For `openshift-org-*` sets, steps such as
+[`ipi-install-install`](https://github.com/openshift/release/blob/main/ci-operator/step-registry/ipi/install/install/ipi-install-install-commands.sh)
+take one only around API-heavy work, so the pool can throttle bursts of those operations rather than capping how many
+installs are in progress.
+
+There is no formula or default for `install`. Start with a conservative number of concurrent operations the backing
+cloud account or project can sustain. Pools of different sets and members are independent even on a shared account, so
+size them together. Tune the count from observed API throttling and lease wait times. For example, two pools on a
+hypothetical account that tolerates about 20 such operations might each start at 8.
+
 
 ## Viewing Lease Activity Over Time
 
