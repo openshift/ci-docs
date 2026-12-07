@@ -401,8 +401,9 @@ It can be convenient to group them together and let the CI infrastructure assign
 
 The **cluster profile set** feature supports this use case. A set is a collection of cluster profiles.
 
-Installer workflows using an `openshift-org-*` set also request per-member installation leases. The `install` values in
-the examples below configure the capacity of these additional lease pools.
+For `openshift-org-*` sets used by IPI installer steps, include an `install` count alongside each member's `quota` in
+the examples below. This count determines how many [installation leases](/architecture/step-registry/#intra-step-leasing)
+Boskos creates for that member.
 
 ### Define a Set by Reusing Members' Quota Definitions
 
@@ -413,19 +414,15 @@ the examples below configure the capacity of these additional lease pools.
    ```python
        'openshift-org-aws': {
            'aws': {
-               'install': 50,
                'quota': CONFIG['aws-quota-slice'],
            },
            'aws-2': {
-               'install': 50,
                'quota': CONFIG['aws-2-quota-slice'],
            },
            'aws-3': {
-               'install': 50,
                'quota': CONFIG['aws-3-quota-slice'],
            },
            'aws-4': {
-               'install': 50,
                'quota': CONFIG['aws-4-quota-slice'],
            },
        },
@@ -455,7 +452,6 @@ the examples below configure the capacity of these additional lease pools.
    ```python
        'openshift-org-aws': {
            'aws': {
-               'install': 50,
                'quota': {
                    'us-east-1': 50,
                    'us-east-2': 35,
@@ -464,7 +460,6 @@ the examples below configure the capacity of these additional lease pools.
                },
            },
            'aws-2': {
-               'install': 50,
                'quota': {
                    'us-east-1': 50,
                    'us-east-2': 35,
@@ -473,7 +468,6 @@ the examples below configure the capacity of these additional lease pools.
                },
            },
            'aws-3': {
-               'install': 50,
                'quota': {
                    'us-east-1': 50,
                    'us-east-2': 10,
@@ -482,7 +476,6 @@ the examples below configure the capacity of these additional lease pools.
                },
            },
            'aws-4': {
-               'install': 50,
                'quota': {
                    'us-east-1': 50,
                    'us-east-2': 4,
