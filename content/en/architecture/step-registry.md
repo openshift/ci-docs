@@ -136,6 +136,8 @@ The following environment variables will be available to commands in a step:
 |`${SHARED_DIR}`|Directory on the step's filesystem where files shared between steps can be read and written.|Always.|
 |`${ARTIFACT_DIR}`|Directory on the step's filesystem where files should be placed to persist them in the job's artifacts.|Always.|
 |`${CLUSTER_PROFILE_DIR}`|Directory on the step's filesystem where credentials and configuration from the cluster profile are stored.|When the test as defined in a `ci-operator` configuration file sets a `cluster_profile.`|
+|`${CLUSTER_PROFILE_NAME}`|Name of the cluster profile in use. For a [cluster profile set](/how-tos/adding-a-cluster-profile/#cluster-profile-set), this is the selected member's name.|When the test sets a `cluster_profile`.|
+|`${CLUSTER_PROFILE_SET_NAME}`|Name of the requested cluster profile set.|When the test uses a [cluster profile set](/how-tos/adding-a-cluster-profile/#cluster-profile-set).|
 |`${KUBECONFIG}`| Path to `system:admin` credentials for the ephemeral OpenShift cluster under test.|After an ephemeral cluster has been installed.|
 |`${KUBEADMIN_PASSWORD_FILE}`| Path to the kubeadmin password file.|After an ephemeral cluster has been installed.|
 |`${RELEASE_IMAGE_INITIAL}`|Image pull specification for the initial release payload snapshot when the test began to run.|When the test imports or builds an `initial` release. See the [docs](/architecture/ci-operator/#describing-inclusion-in-an-openshift-release).|
