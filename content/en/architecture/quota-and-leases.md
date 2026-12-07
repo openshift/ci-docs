@@ -71,6 +71,43 @@ The `default` key is a special identifier for declaring dynamic resources; use d
 If it is not clear exactly how many concurrent jobs can share the cloud provider at once, the convention is to set the
 `default` count to `1000`, to effectively leave jobs unlimited and allow for investigation.
 
+## Resources for Cluster Profile Sets
+
+The same [generator](https://github.com/openshift/release/blob/main/core-services/prow/02_config/generate-boskos.py)
+configures each member of a [cluster profile set](/how-tos/adding-a-cluster-profile/#cluster-profile-set) under
+`CLUSTER_PROFILE_SETS_CONFIG`. A member's `quota` defines the number of slots available in each region in the set's pool.
+A test holds a lease on one of these slots for its entire run.
+
+```python
+    'openshift-org-gcp': {
+        'gcp-1': {
+            'quota': {
+                'us-central1': 1,
+                'us-east1': 1,
+            },
+        },
+        'gcp-2': {
+            'quota': {
+                'us-central1': 1,
+                'us-east1': 1,
+            },
+        },
+    },
+```
+
+The resulting `boskos` configuration is shown below. Each resource name follows the pattern
+`${CLUSTER_PROFILE}--${REGION}--${CLUSTER_PROFILE_SET}-quota-slice-${COUNTER}`, with a counter that increments across all
+members and regions in the set:
+
+```yaml
+- type: openshift-org-gcp-quota-slice
+  names:
+  - gcp-1--us-central1--openshift-org-gcp-quota-slice-00
+  - gcp-1--us-east1--openshift-org-gcp-quota-slice-01
+  - gcp-2--us-central1--openshift-org-gcp-quota-slice-02
+  - gcp-2--us-east1--openshift-org-gcp-quota-slice-03
+```
+
 ## Configuration for Heterogeneous Resources
 
 The example configuration above will create dynamic resources and is most appropriate for operating against large cloud

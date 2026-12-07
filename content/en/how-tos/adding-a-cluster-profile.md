@@ -393,6 +393,153 @@ ip_pool_lease_type: {cluster-profile-name}-ip-pools-{region}
 
 4. **Optional - Custom branch validation:** TODO
 
+## Cluster Profile Set
+
+Suppose the following cluster profiles are defined: `aws`, `aws-2`, `aws-3`, and `aws-4`.
+They represent similar AWS accounts and, from a test's perspective, only the account ID differs.
+It can be convenient to group them together and let the CI infrastructure assign them to jobs at runtime.
+
+The **cluster profile set** feature supports this use case. A set is a collection of cluster profiles.
+
+Installer workflows using an `openshift-org-*` set also request per-member installation leases. The `install` values in
+the examples below configure the capacity of these additional lease pools.
+
+### Define a Set by Reusing Members' Quota Definitions
+
+1. Identify or create the cluster profiles that will belong to the set. These are the cluster profile **set members**. In this example, they are `aws`, `aws-2`, `aws-3`, and `aws-4`.
+2. Identify or create the lease types backing the members: `aws-quota-slice`, `aws-2-quota-slice`, `aws-3-quota-slice`, and `aws-4-quota-slice`.
+3. Add a new entry to [`CLUSTER_PROFILE_SETS_CONFIG`](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/core-services/prow/02_config/generate-boskos.py#L961) and run `make boskos-config`:
+
+   ```python
+       'openshift-org-aws': {
+           'aws': {
+               'install': 50,
+               'quota': CONFIG['aws-quota-slice'],
+           },
+           'aws-2': {
+               'install': 50,
+               'quota': CONFIG['aws-2-quota-slice'],
+           },
+           'aws-3': {
+               'install': 50,
+               'quota': CONFIG['aws-3-quota-slice'],
+           },
+           'aws-4': {
+               'install': 50,
+               'quota': CONFIG['aws-4-quota-slice'],
+           },
+       },
+   ```
+
+4. Merge a PR containing the generator changes and the generated Boskos configuration to make the set's lease resources available.
+5. Add the set definition to the `cluster_profiles` list in [`ci-operator/step-registry/cluster-profiles/cluster-profiles-config.yaml`](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/ci-operator/step-registry/cluster-profiles/cluster-profiles-config.yaml):
+
+   ```yaml
+   - cluster_type: aws
+     lease_type: openshift-org-aws-quota-slice
+     name: openshift-org-aws
+     set_members:
+     - aws
+     - aws-2
+     - aws-3
+     - aws-4
+   ```
+
+6. Merge a PR containing the new cluster profile set definition.
+
+### Define a Set from Scratch
+
+1. Create the cluster profiles `aws`, `aws-2`, `aws-3`, and `aws-4` as described in [Adding a New Cluster Profile](#adding-a-new-cluster-profile), but skip [Adding New Leases](#adding-new-leases).
+2. Add a new entry to [`CLUSTER_PROFILE_SETS_CONFIG`](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/core-services/prow/02_config/generate-boskos.py#L961) and run `make boskos-config`:
+
+   ```python
+       'openshift-org-aws': {
+           'aws': {
+               'install': 50,
+               'quota': {
+                   'us-east-1': 50,
+                   'us-east-2': 35,
+                   'us-west-1': 35,
+                   'us-west-2': 35,
+               },
+           },
+           'aws-2': {
+               'install': 50,
+               'quota': {
+                   'us-east-1': 50,
+                   'us-east-2': 35,
+                   'us-west-1': 35,
+                   'us-west-2': 35,
+               },
+           },
+           'aws-3': {
+               'install': 50,
+               'quota': {
+                   'us-east-1': 50,
+                   'us-east-2': 10,
+                   'us-west-1': 35,
+                   'us-west-2': 25,
+               },
+           },
+           'aws-4': {
+               'install': 50,
+               'quota': {
+                   'us-east-1': 50,
+                   'us-east-2': 4,
+                   'us-west-1': 35,
+                   'us-west-2': 35,
+               },
+           },
+       },
+   ```
+
+3. Merge a PR containing the generator changes and the generated Boskos configuration to make the set's lease resources available.
+4. Add the set definition to the `cluster_profiles` list in [`ci-operator/step-registry/cluster-profiles/cluster-profiles-config.yaml`](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/ci-operator/step-registry/cluster-profiles/cluster-profiles-config.yaml):
+
+   ```yaml
+   - cluster_type: aws
+     lease_type: openshift-org-aws-quota-slice
+     name: openshift-org-aws
+     set_members:
+     - aws
+     - aws-2
+     - aws-3
+     - aws-4
+   ```
+
+5. Merge a PR containing the new cluster profile set definition.
+
+### How to Use a Cluster Profile Set
+
+Specify a set in a test's `cluster_profile` field, just as you would a regular cluster profile:
+
+```yaml
+- as: e2e-aws-ovn
+  steps:
+    cluster_profile: openshift-org-aws
+    workflow: openshift-e2e-aws
+```
+
+At runtime, Boskos assigns an available lease from the set's pool to the test. The lease determines the cluster profile
+member and region to use. Custom member-selection algorithms are not currently supported, the selection is random.
+
+### Remove a Member from a Set
+
+Remove the member from the set's entry in `CLUSTER_PROFILE_SETS_CONFIG`, run `make boskos-config`, and merge the generator
+and generated configuration changes so that Boskos stops assigning new leases for that member.
+Then remove the corresponding entry from the `set_members` list in `cluster-profiles-config.yaml`:
+
+```diff
+ - cluster_type: aws
+   lease_type: openshift-org-aws-quota-slice
+   name: openshift-org-aws
+   set_members:
+   - aws
+   - aws-2
+   - aws-3
+-  - aws-4
+```
+
 ## VPN connection
 
 For platforms that need access to restricted environments, `ci-operator`
