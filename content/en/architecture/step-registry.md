@@ -706,8 +706,8 @@ validation since at least one step declares that it uses the relevant parameter.
 
 ## Leases
 
-Tests can acquire leases for cloud quota (described in
-[this page](/architecture/quota-and-leases)) in two different ways:
+Tests can request [cloud quota leases](/architecture/quota-and-leases) in their
+configuration or acquire them at runtime from a test step.
 
 ### Implicit Lease Configuration with `cluster_profile`
 
@@ -781,6 +781,90 @@ tests:
         env: GCP_LEASED_RESOURCE
       # …
 {{< / highlight >}}
+
+### Intra-Step Leasing
+
+Use intra-step leasing when the lease type is known only at runtime or when a test needs quota for only part of its run.
+`ci-operator` mounts the [`proxy-client.sh` Bash library](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/ci-operator/lease/proxy-client.sh)
+in each step and sets `LEASE_PROXY_CLIENT_SH` to its path. Source the library to acquire a lease in one step and release
+it either in that step or in a later one.
+
+#### Acquire and release a lease in one step
+
+A cluster profile lease lasts for the entire test. To limit concurrent installations without reserving installation quota
+for the rest of the test, use a separate pool of leases for each [cluster profile set](/how-tos/adding-a-cluster-profile/#cluster-profile-set)
+member. In this excerpt from the [Boskos configuration generator](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/core-services/prow/02_config/generate-boskos.py#L961-L979),
+`'install': 50` allows up to 50 installations at a time for `aws` and another 50 for `aws-2`:
+
+```python
+'openshift-org-aws': {
+    'aws': {
+        'install': 50,
+        'quota': CONFIG['aws-quota-slice'],
+    },
+    'aws-2': {
+        'install': 50,
+        'quota': CONFIG['aws-2-quota-slice'],
+    },
+    # Other members omitted.
+},
+```
+
+The generated [`_boskos.yaml`](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/core-services/prow/02_config/_boskos.yaml)
+defines a lease type named `<set>--<member>--install-quota-slice` for each member with an `install` count.
+Individual lease names end in a counter, from `00` through `49` in this example:
+
+```yaml
+- type: openshift-org-aws--aws--install-quota-slice
+  names:
+    - openshift-org-aws--aws--install-quota-slice-00
+    # ...
+    - openshift-org-aws--aws--install-quota-slice-49
+- type: openshift-org-aws--aws-2--install-quota-slice
+  names:
+    - openshift-org-aws--aws-2--install-quota-slice-00
+    # ...
+    - openshift-org-aws--aws-2--install-quota-slice-49
+```
+
+The [IPI installation step](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/ci-operator/step-registry/ipi/install/install/ipi-install-install-commands.sh)
+uses `CLUSTER_PROFILE_SET_NAME` and `CLUSTER_PROFILE_NAME` from the [step execution environment](#step-execution-environment)
+to request a lease for the selected member. With `--scope=step`, `lease__acquire` prints a handle that the step can use
+to inspect and release the lease. This example releases the lease when the step exits, even if installation fails:
+
+```bash
+source "$LEASE_PROXY_CLIENT_SH"
+
+lease_type="${CLUSTER_PROFILE_SET_NAME}--${CLUSTER_PROFILE_NAME}--install-quota-slice"
+install_lease_handle=$(lease__acquire --type="$lease_type" --scope=step) || exit 1
+trap 'lease__release --handle="$install_lease_handle"' EXIT
+
+lease__cat --handle="$install_lease_handle" --pretty-format=csv
+openshift-install create cluster
+```
+
+#### Hold a lease across steps
+
+The IPI installation and [deprovisioning](https://github.com/openshift/release/blob/f7b57dc6b86318e33027b65c94d50578006db242/ci-operator/step-registry/ipi/deprovision/deprovision/ipi-deprovision-deprovision-commands.sh)
+steps each use step-scoped leases. To hold a single lease from installation through deprovisioning instead, an
+installation step could acquire it with `--scope=test`:
+
+```bash
+source "$LEASE_PROXY_CLIENT_SH"
+
+lease_type="${CLUSTER_PROFILE_SET_NAME}--${CLUSTER_PROFILE_NAME}--install-quota-slice"
+lease__acquire --type="$lease_type" --scope=test
+```
+
+With `--scope=test`, the client appends the lease name to `${SHARED_DIR}/leases`. The deprovisioning step can then
+inspect and release **all** leases listed in that file without saving a handle from the installation step:
+
+```bash
+source "$LEASE_PROXY_CLIENT_SH"
+
+lease__cat --handle="${SHARED_DIR}/leases" --pretty-format=csv
+lease__release --scope=test
+```
 
 ## Hierarchical Propagation
 
