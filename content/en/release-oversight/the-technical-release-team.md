@@ -31,4 +31,23 @@ Whenever possible we hope to catch regressions before merging (see [presubmit te
 
 These more subtle regressions thus have to be detected and acted on post-merge via [Payload Testing](../payload-testing) and [Component Readiness](../component-readiness/).
 
+### `acknowledge-critical-fixes-only` Label Policy
+
+Historically there have been occasional times when a release under development entered a critical
+time that called for heightened consideration of the rate of changes entering the release. Typical
+examples include when we have seen a string of payload failures leading up to a scheduled branching,
+Kube rebase, or Engineering Candidate selection. The TRT has discretion to require globally the
+`acknowledge-critical-fixes-only` label in order to delay changes that are not truly critical. When
+we do this, we typically notify `aos-devel` of the justification and also follow up with an
+all-clear notice.
+
+When you find this label required, you must take the conscious step to add the
+`acknowledge-critical-fixes-only` label. We ask that developers validate the changes through
+presubmits and potentially additional payload testing and be confident of the changes not breaking
+payloads, as well as believe they are necessary to merge. Then at your discretion you can add
+`/label acknowledge-critical-fixes-only` to enable merging. If you have a PR that merges, please
+be vigilant and check the [AMD64 release controller](https://amd64.ocp.releases.ci.openshift.org/)
+or use the Sippy [pull requests
+page](https://sippy.dptools.openshift.org/sippy-ng/pull_requests/Presubmits) to determine that your
+code has made it into a successful nightly before considering the change complete.
 
