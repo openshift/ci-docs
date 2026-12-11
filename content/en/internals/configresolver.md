@@ -8,8 +8,8 @@ description: A description of the `ci-operator-configresolver` service.
 provides configuration files as input for `ci-operator` processes executed by CI
 jobs.
 
-It is [currently deployed](https://github.com/openshift/release/tree/main/clusters/app.ci/ci-operator-configresolver)
-in the `ci` namespace of the `app.ci` cluster and serves requests based on its
+It is [currently deployed](https://github.com/openshift/release/tree/main/clusters/core-ci/ci-operator-configresolver)
+in the `ci` namespace of the `core-ci` cluster and serves requests based on its
 own view of the latest version of files from the following directories in
 `openshift/release`:
 
@@ -94,7 +94,7 @@ interface at https://steps.ci.openshift.org, which contains:
 
 ## Volume
 
-[Currently](https://github.com/openshift/release/tree/main/clusters/app.ci/ci-operator-configresolver),
+[Currently](https://github.com/openshift/release/tree/main/clusters/core-ci/ci-operator-configresolver),
 the contents of the `openshift/release` repository are provided to the
 `configresolver` instances via a local `git-sync` container.  The process by
 which the content that is served is updated is:

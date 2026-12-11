@@ -5,16 +5,24 @@ $(document).ready(function () {
             url: window.HUGO_PARAMS.api_v1_url + '/api/v1/clusters',
             dataType: 'jsonp',
             success: function (res) {
-                $.each(res.data, function (index, item) {
+                var items = (res.data || []).slice();
+                var coreIdx = items.findIndex(function (item) { return item['cluster'] === 'core-ci'; });
+                var appIdx = items.findIndex(function (item) { return item['cluster'] === 'app.ci'; });
+                if (coreIdx >= 0 && appIdx >= 0 && coreIdx !== appIdx + 1) {
+                    var core = items.splice(coreIdx, 1)[0];
+                    appIdx = items.findIndex(function (item) { return item['cluster'] === 'app.ci'; });
+                    items.splice(appIdx + 1, 0, core);
+                }
+                $.each(items, function (index, item) {
                     if (item['error']) {
                         $('#ul_clusters').append($('<li>').append(`${item['cluster']}: ${item['error']}`));
                         return;
                     }
                     var description = `${item['product']} ${item['version']} cluster on ${item['cloud']}`;
                     if (item['cluster'] === 'app.ci') {
-                        description = `${description} containing most Prow services.`;
+                        description = `${description} containing release-controller, registry and ART related images.`;
                     } else if (item['cluster'] === 'core-ci') {
-                        description = `${description} to replace app.ci (WIP).`;
+                        description = `${description} containing most Prow services.`;
                     } else if (item['cluster'].includes('hosted-mgmt')) {
                         description = `${description} containing the Hosted Cluster control plane.`;
                     } else if (!item['cluster'].startsWith('build')) {
