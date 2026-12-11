@@ -40,7 +40,7 @@ A label or command can play different roles on the way to a merge. Keep these qu
 | --- | --- | --- | --- |
 | `acknowledge-critical-fixes-only` | Records that the person who added it acknowledges a critical-fixes-only merge policy. | Added with `/label`; it is listed under `additional_labels`, not `restricted_labels`. It affects merging only while a repository's Tide query requires it. | [TRT policy][trt-a29y-policy], [`_labels.yaml`][labels], [`_plugins.yaml`][plugins] |
 | `approved`, `lgtm` | Standard Prow review and `OWNERS` approval. | Added by `/lgtm` and `/approve`. The command is `/approve`; `approved` is the label. | [Standard Prow commands](#standard-prow-commands) |
-| `backport-risk-assessed` | Indicates that a pull request to a release branch has been evaluated and considered safe to accept. | Restricted label added with `/label`. | No prose page; the label definition in [`_labels.yaml`][labels], global restrictions in [`_plugins.yaml`][plugins], and repository-specific allowed teams and users in `<org>/<repo>/_pluginconfig.yaml`. |
+| `backport-risk-assessed` | Indicates that a pull request to a release branch has been evaluated and considered safe to accept. | Restricted label added with `/label`. | [Backport process][backport-process] label definition in [`_labels.yaml`][labels], global restrictions in [`_plugins.yaml`][plugins], and repository-specific allowed teams and users in `<org>/<repo>/_pluginconfig.yaml`. |
 | `ci/severity-critical` | Indicates critical CI severity: infrastructure is broken or severely impacted. Defined for the `openshift` and `openshift-eng` organizations; distinct from `priority/ci-critical`, which is defined only for `openshift/release`. | Restricted label added with `/label`. Tide prioritizes pull requests that carry it before others (`tide.priority` in [`_config.yaml`][config]). | No prose page; [`_labels.yaml`][labels], [`_plugins.yaml`][plugins] |
 | `jira/valid-bug`, `jira/valid-reference` | Result of the Jira validation of the issue reference in the pull request title. | Added by the Jira lifecycle plugin. | [Jira Integration][jira] |
 | `staff-eng-approved` | Indicates that a staff engineer has approved a release branch pull request. | Restricted label added with `/label`. | [Branching Phases][branching-final], [`_labels.yaml`][labels], [`_plugins.yaml`][plugins] |
@@ -115,6 +115,7 @@ The configuration files are authoritative; check them for the current state. Sou
 [jira-backport]: /architecture/jira/#cherrypickingbackporting
 [jlp]: https://github.com/openshift-eng/jira-lifecycle-plugin
 [trt-a29y-policy]: /release-oversight/the-technical-release-team/#acknowledge-critical-fixes-only-label-policy
+[backport-process]: https://docs.google.com/document/d/1PC87sSFa_zGCk95kXDW-wrVxnlgBmkHqpOgQnd4bbUw/edit?tab=t.0#heading=h.77e1ybd6bmn5
 [branching-final]: /architecture/branching/#final-stabilization-for-soon-to-be-released-minor-versions
 [override]: /how-tos/overriding-failing-ci-jobs/
 [override-checks]: /how-tos/overriding-failing-ci-jobs/#things-to-do-before-applying-an-override
