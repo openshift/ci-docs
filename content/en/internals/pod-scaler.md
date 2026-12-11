@@ -7,7 +7,7 @@ Pod-scaler is a mutating admission webhook on **build farm clusters** (`build01`
 
 - Source: [`openshift/ci-tools/cmd/pod-scaler`](https://github.com/openshift/ci-tools/tree/master/cmd/pod-scaler)
 - Build-farm admission manifest: [`openshift/release/clusters/build-clusters/build-shared/pod-scaler/`](https://github.com/openshift/release/tree/main/clusters/build-clusters/build-shared/pod-scaler)
-- Producer and UI on `app.ci`: [`clusters/app.ci/pod-scaler/`](https://github.com/openshift/release/tree/main/clusters/app.ci/pod-scaler)
+- Producer and UI on `core-ci`: [`clusters/core-ci/pod-scaler/`](https://github.com/openshift/release/tree/main/clusters/core-ci/pod-scaler)
 
 ## What changed recently
 
@@ -114,9 +114,9 @@ Fires when a workload used roughly **10×** declared CPU or memory. That usually
 
 | Component | Where | Role |
 | --------- | ----- | ---- |
-| **Producer** | `app.ci` | Queries Prometheus, builds histograms, writes GCS cache (`origin-ci-resource-usage-data-v2`). |
+| **Producer** | `core-ci` | Queries Prometheus, builds histograms, writes GCS cache (`origin-ci-resource-usage-data-v2`). |
 | **Admission consumer** | `build01`–`build13` | Loads cache, serves `/pods` webhook, mutates resources at pod **create**. |
-| **UI** | `app.ci` | Inspect recommendations (when deployed). |
+| **UI** | `core-ci` | Inspect recommendations (when deployed). |
 
 Admission runs as `pod-scaler-consumer-admission` in namespace `ci`. The webhook matches namespaces labeled `ci.openshift.io/scale-pods=true`.
 
@@ -305,10 +305,10 @@ oc --context "$CTX" -n ci get pods -l app=pod-scaler-consumer-admission \
 
 Expect **2/2** ready, image digest matching `ci_pod-scaler_latest`, and **no** `*-dry-run` in args.
 
-Producer on `app.ci`:
+Producer on `core-ci`:
 
 ```bash
-oc --context app.ci -n ci get deploy pod-scaler-producer pod-scaler-ui
+oc --context core-ci -n ci get deploy pod-scaler-producer pod-scaler-ui
 ```
 
 Restart admission after cache incidents:

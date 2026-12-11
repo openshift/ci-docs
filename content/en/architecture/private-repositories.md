@@ -50,7 +50,7 @@ being present in the allowlist, the following jobs and tools maintain the existe
 content, and all necessary CI configuration of the fork in `openshift-priv`:
 
 1. The
-   [periodic-auto-private-org-peribolos-sync](https://deck-internal-ci.apps.ci.l2s4.p1.openshiftapps.com/?job=periodic-auto-private-org-peribolos-sync)
+   [periodic-auto-private-org-peribolos-sync](https://deck-internal.ci.openshift.org/?job=periodic-auto-private-org-peribolos-sync)
    job runs the
    [private-org-peribolos-sync](https://github.com/openshift/ci-tools/tree/master/cmd/private-org-peribolos-sync) tool to
    maintain the GitHub settings for the fork. These settings are asynchronously consumed by the
@@ -58,7 +58,7 @@ content, and all necessary CI configuration of the fork in `openshift-priv`:
    [peribolos](https://github.com/kubernetes-sigs/prow/tree/main/cmd/peribolos) tool to create the fork on GitHub
    and maintain its settings
 1. The
-   [periodic-openshift-release-private-org-sync](https://deck-internal-ci.apps.ci.l2s4.p1.openshiftapps.com/?job=periodic-openshift-release-private-org-sync)
+   [periodic-openshift-release-private-org-sync](https://deck-internal.ci.openshift.org/?job=periodic-openshift-release-private-org-sync)
    job runs the [private-org-sync](https://github.com/openshift/ci-tools/tree/master/cmd/private-org-sync) tool to
    synchronize the `git` content of the fork with the source repository.
 1. The [periodic-prow-auto-config-brancher](https://prow.ci.openshift.org/?job=periodic-prow-auto-config-brancher) runs

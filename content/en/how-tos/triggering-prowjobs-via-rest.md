@@ -29,7 +29,7 @@ There is currently no formal API specification available for this service becaus
 The REST interface is most commonly used to trigger periodic jobs. For example:
 
 ```
-curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d '{"job_name": "periodic-to-trigger", "job_execution_type": "1"}' https://gangway-ci.apps.ci.l2s4.p1.openshiftapps.com/v1/executions
+curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d '{"job_name": "periodic-to-trigger", "job_execution_type": "1"}' https://gangway-ci.apps.master.ci.devcluster.openshift.com/v1/executions
 ```
 
 In this example, only two parameters are required: `job_name` and `job_execution_type`. For periodic jobs, the `job_execution_type` must always be set to `"1"`.
@@ -37,7 +37,7 @@ In this example, only two parameters are required: `job_name` and `job_execution
 ## Triggering a Periodic Job, override the payload
 
 ```
-curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d '{"job_name": "periodic-to-trigger", "job_execution_type": "1", "pod_spec_options": {"envs":  {"RELEASE_IMAGE_LATEST": "quay.io/openshift-release-dev/ocp-release:4.18.8-x86_64"}}}' https://gangway-ci.apps.ci.l2s4.p1.openshiftapps.com/v1/executions
+curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d '{"job_name": "periodic-to-trigger", "job_execution_type": "1", "pod_spec_options": {"envs":  {"RELEASE_IMAGE_LATEST": "quay.io/openshift-release-dev/ocp-release:4.18.8-x86_64"}}}' https://gangway-ci.apps.master.ci.devcluster.openshift.com/v1/executions
 ```
 
 ## Triggering a Postsubmit Job
@@ -62,7 +62,7 @@ Triggering a postsubmit job involves an additional requirement to define a `refs
 For postsubmit jobs, the `job_execution_type` must be set to `"2"`. After saving the file, trigger the job by executing:
 
 ```
-curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d @spec.json https://gangway-ci.apps.ci.l2s4.p1.openshiftapps.com/v1/executions
+curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d @spec.json https://gangway-ci.apps.master.ci.devcluster.openshift.com/v1/executions
 ```
 
 ## Triggering a Presubmit Job
@@ -76,7 +76,7 @@ While the REST interface supports triggering presubmit jobs, it is generally unn
 To override multistage job environment variables, you need to enable overriding of a certain variable by adding the prefix `MULTISTAGE_PARAM_OVERRIDE_` to the variable name. You can then include the environment variable in the `pod_spec_options` field in your request. For example:
 
 ```
-curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d '{"job_name": "periodic-to-trigger", "job_execution_type": "1", "pod_spec_options": {"envs": {"MULTISTAGE_PARAM_OVERRIDE_FOO": "bar"}}}' https://gangway-ci.apps.ci.l2s4.p1.openshiftapps.com/v1/executions
+curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d '{"job_name": "periodic-to-trigger", "job_execution_type": "1", "pod_spec_options": {"envs": {"MULTISTAGE_PARAM_OVERRIDE_FOO": "bar"}}}' https://gangway-ci.apps.master.ci.devcluster.openshift.com/v1/executions
 ```
 
 
@@ -85,7 +85,7 @@ curl -v -X POST -H "Authorization: Bearer $(oc whoami -t)" -d '{"job_name": "per
 To query the status of a job, send a GET request:
 
 ```
-curl -X GET -H "Authorization: Bearer $(oc whoami -t)" https://gangway-ci.apps.ci.l2s4.p1.openshiftapps.com/v1/executions/ca249d50-dee8-4424-a0a7-6dd9d5605267
+curl -X GET -H "Authorization: Bearer $(oc whoami -t)" https://gangway-ci.apps.master.ci.devcluster.openshift.com/v1/executions/ca249d50-dee8-4424-a0a7-6dd9d5605267
 ```
 
 A sample response might be:

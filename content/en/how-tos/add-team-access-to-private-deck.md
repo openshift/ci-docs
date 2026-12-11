@@ -3,7 +3,7 @@ How to Add Team Access to qe-private-deck
 
 To grant a team access to the **qe-private-deck**, you need to:
 
-- Create a `RoleBinding` inside `clusters/app.ci/assets`;
+- Create a `RoleBinding` inside `clusters/core-ci/assets`;
 - Specify the team rover group to be synced inside `core-services/sync-rover-groups/_config.yaml`;
 - Configure `deck` and `plank` to store and show that logs inside `core-services/prow/02_config/_config.yaml`.
 
@@ -49,7 +49,7 @@ Configuring Deck and Plank
 deck:
   spyglass:    
     gcs_browser_prefixes:
-      organization/repo: https://gcsweb-qe-private-deck-ci.apps.ci.l2s4.p1.openshiftapps.com/gcs/
+      organization/repo: https://gcsweb-qe-private-deck-ci.apps.master.ci.devcluster.openshift.com/gcs/
 # ...
 plank:
   default_decoration_config_entries
@@ -61,9 +61,9 @@ plank:
       gcs_credentials_secret: gce-sa-credentials-gcs-qe-private-deck
     repo: organization/repo
   job_url_prefix_config:
-    organization/repo: https://qe-private-deck-ci.apps.ci.l2s4.p1.openshiftapps.com/view/
+    organization/repo: https://qe-private-deck-ci.apps.master.ci.devcluster.openshift.com/view/
   report_templates:
-    organization/repo: '[Full PR test history](https://qe-private-deck-ci.apps.ci.l2s4.p1.openshiftapps.com/pr-history?org={{.Spec.Refs.Org}}&repo={{.Spec.Refs.Repo}}&pr={{with
-      index .Spec.Refs.Pulls 0}}{{.Number}}{{end}}). [Your PR dashboard](https://qe-private-deck-ci.apps.ci.l2s4.p1.openshiftapps.com/pr?query=is:pr+state:open+author:{{with
+    organization/repo: '[Full PR test history](https://qe-private-deck-ci.apps.master.ci.devcluster.openshift.com/pr-history?org={{.Spec.Refs.Org}}&repo={{.Spec.Refs.Repo}}&pr={{with
+      index .Spec.Refs.Pulls 0}}{{.Number}}{{end}}). [Your PR dashboard](https://qe-private-deck-ci.apps.master.ci.devcluster.openshift.com/pr?query=is:pr+state:open+author:{{with
       index .Spec.Refs.Pulls 0}}{{.Author}}{{end}}).'
 ```
