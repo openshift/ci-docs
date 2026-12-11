@@ -73,11 +73,10 @@ for how OpenShift repositories use them.
 [Creating a Pipeline][pipeline-gate] explains the gate and its recovery. In short:
 
 - **What the gate records.** For repositories and target branches enrolled in the pipeline controller, the controller
-  publishes a `ci/pipeline-gate` check run for the pull request HEAD. It records that the applicable second-stage tests
+  publishes a `ci/pipeline-gate` check run for the pull request HEAD. It records that applicable second-stage tests
   were *dispatched*. It does not wait for or report their results; each test reports its own context.
 - **When it blocks merging.** A missing gate blocks merging only on branches where the `ci/pipeline-gate` context is
-  required. Once reported, a pending or failed gate blocks Tide like any other context that is not configured as
-  optional, unless the repository skips unknown contexts.
+  required. Once reported, a pending or failed gate blocks Tide like any other context.
 - **What `/pipeline mark-pipeline-gate` does.** It completes the controller's gate as successful for the current HEAD,
   or creates a successful gate if one is missing. If a full 40-character commit SHA is given, the command is rejected
   unless that SHA is the current HEAD. Post the command alone in a new comment, with no SHA or with the full SHA. The
