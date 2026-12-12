@@ -116,7 +116,7 @@ For example, if `/payload 4.10 nightly informing` is issued on a PR, the robot w
 
 The jobs triggered by the command are determined by [OpenShift Release Controllers](/getting-started/useful-links/#services).
 
-The linked page from [payload-tests portal](https://pr-payload-tests.ci.openshift.org/runs/) at the bottom of the comment shows the status of the payload testing and the details of those jobs.
+The payload-tests portal link at the bottom of the comment shows the status of the payload testing and the details of those jobs.
 
 You can also invoke this command with multiple PRs:
 
