@@ -4,7 +4,7 @@ linkTitle: "Job Queues"
 description: How to cap how many related CI jobs run at the same time by assigning them to a shared Prow job queue.
 ---
 
-A Prow job queue is a named concurrency limit enforced by [Plank](https://docs.prow.k8s.io/docs/components/core/plank/), the component that turns a ProwJob into a pod. The queue is a map entry under `plank.job_queue_capacities`. Each test that should share the limit sets `job_queue_name` to that queue's name. Plank starts a waiting job when the number of jobs already occupying the queue is below the capacity.
+A Prow job queue is a named concurrency limit enforced by [Plank](https://docs.prow.k8s.io/docs/components/deprecated/plank/), the component that turns a ProwJob into a pod. The queue is a map entry under `plank.job_queue_capacities`. Each test that should share the limit sets `job_queue_name` to that queue's name. Plank starts a waiting job when the number of jobs already occupying the queue is below the capacity.
 
 Every job that sets the same `job_queue_name` shares that capacity: different tests, different branches, and different repositories. Use a queue when those jobs compete for one scarce resource, such as a cloud account, a [boskos](/architecture/quota-and-leases/) lease pool, a license server, or a lab.
 
