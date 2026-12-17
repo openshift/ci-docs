@@ -174,7 +174,8 @@ Pay attention to the following stanzas:
 5. `spec.platform.$CLOUD.credentialsSecretRef`: A reference to the secret you created in
    the [Prepare your cloud platform credentials](#prepare-your-cloud-platform-credentials) section.
 6. `pullSecretRef.name`: Must be kept `pull-secret`. OpenShift CI will populate your namespace with this secret that
-   contains all pull secrets necessary to install an OCP cluster.
+   contains all pull secrets necessary to install an OCP cluster. This is automatic: you do not need to create this
+   secret or add it to `gsm-config.yaml`.
 
 #### Sizing Your Cluster Pool
 
