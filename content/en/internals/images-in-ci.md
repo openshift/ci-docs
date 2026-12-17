@@ -51,35 +51,10 @@ spec:
     name: base
 ```
 
-## The Cache Server for QCI
+## QCI Image Mirroring
 
-For reducing the cost, [the pull-through cache server](https://github.com/openshift/release/blob/main/clusters/core-ci/quayio-pull-through-cache/qci-pull-through-cache-us-east-1.yaml) `qci-pull-through-cache-us-east-1-ci.apps.ci.l2s4.p1.openshiftapps.com` for QCI is deployed. Only Test-Platform members and their automation have access to it.
-It is used by [`ImageTagMirrorSet` and `ImageDigestMirrorSet`](https://docs.redhat.com/en/documentation/openshift_container_platform/4.18/html/images/image-configuration#images-configuration-registry-mirror-configuring_image-configuration) defined on all CI clusters.
-
-```yaml
-apiVersion: config.openshift.io/v1
-kind: ImageTagMirrorSet
-metadata:
-  name: quay-proxy
-spec:
-  imageTagMirrors:
-  - mirrors:
-    - qci-pull-through-cache-us-east-1-ci.apps.ci.l2s4.p1.openshiftapps.com/openshift/ci
-    - quay.io/openshift/ci
-    source: quay-proxy.ci.openshift.org/openshift/ci
-```
-
-By the above `ImageTagMirrorSet`, OpenShift tries to replace each image in `QCI-APPCI` e.g., `quay-proxy.ci.openshift.org/openshift/ci:ocp_4.5_base`
-with the counter image in the cache, e.g. `qci-pull-through-cache-us-east-1-ci.apps.ci.l2s4.p1.openshiftapps.com/openshift/ci:ocp_4.5_base`,
-and then with the `QCI` image `quay.io/openshift/ci:ocp_4.5_base` if the attempt to the cache fails, and then
-failover to the source `QCI-APPCI` image `quay-proxy.ci.openshift.org/openshift/ci:ocp_4.5_base` which is unlikely to happen since
-`QCI` is where all CI images are stored.
-Although `QCI-APPCI` shows up everywhere, with the mirroring manifests above working properly `QCI-APPCI` has only light traffic
-from Human users and 3rd party applications since the rest is redirected to its mirrors.
-
-The necessary credentials are set up on all CI clusters and thus the mirroring process should be transparent to CI users.
-However, the additional layers of components on top of `QCI` might increase the amount of challenges for [troubleshooting](/internals/images-in-ci/#troubleshooting) issues related to CI images.
-
+The [shared build-cluster mirror configuration](https://github.com/openshift/release/blob/main/clusters/build-clusters/build-shared/assets/qci-image_mirror.yaml) uses `ImageTagMirrorSet` and `ImageDigestMirrorSet` to direct pulls for `quay-proxy.ci.openshift.org/openshift/ci` to `quay.io/openshift/ci`.
+The [QCI pull-through cache manifest](https://github.com/openshift/release/blob/main/clusters/core-ci/quayio-pull-through-cache/qci-pull-through-cache-us-east-1.yaml) is maintained separately on `core-ci`.
 
 ## The Integrated Image Registry on APP.CI
 
