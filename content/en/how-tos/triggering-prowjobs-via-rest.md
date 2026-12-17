@@ -12,7 +12,7 @@ The REST API has rate limits, and the username is recorded in the annotations fo
 
 # Obtaining an Authentication Token
 
-Each SSO user is entitled to obtain a personal authentication token. Tokens can be retrieved through the UI of the app.ci cluster at [OpenShift Console](https://console-openshift-console.apps.ci.l2s4.p1.openshiftapps.com/). Alternatively, if the app.ci cluster context is already configured, you may execute:
+Each SSO user is entitled to obtain a personal authentication token for the Gangway API. Tokens can be retrieved through the UI of the core-ci cluster at [OpenShift Console](https://console.core.ci.openshift.org/). Alternatively, if the core-ci cluster context is already configured and selected, you may execute:
 
 ```
 oc whoami -t
