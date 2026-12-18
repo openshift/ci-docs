@@ -30,9 +30,9 @@ Only Test-Platform members and their automation have access to `QCI` directly.
 
 ## QCI-APPCI
 
-The [reverse-proxy](https://github.com/openshift/release/blob/main/clusters/app.ci/assets/admin_qci-appci.yaml) (`quay-proxy.ci.openshift.org`) `QCI-APPCI` of `QCI` is the face of the images in QCI for human users and the 3rd party applications.
-Its existence is due to the fact that it delegates the access control of the images in `QCI` to the `RBAC`s on `app.ci`, i.e.,
-human users and the service accounts on `app.ci` can pull images in `QCI` via `QCI-APPCI`.
+The [reverse-proxy](https://github.com/openshift/release/blob/main/clusters/core-ci/qci/admin_qci-appci.yaml) (`quay-proxy.ci.openshift.org`) `QCI-APPCI` of `QCI` is the face of the images in QCI for human users and the 3rd party applications.
+It runs on `core-ci` and delegates access control of images in `QCI` to the `RBAC`s on `core-ci`, i.e.,
+human users and the service accounts on `core-ci` can pull images in `QCI` via `QCI-APPCI`.
 
 
 For example, the above `base` image will lead to a tag specified in [the `pipeline` image stream](/architecture/ci-operator/#referencing-images):
