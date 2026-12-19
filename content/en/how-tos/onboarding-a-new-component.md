@@ -275,7 +275,7 @@ file), or before you set the image label `io.openshift.release.operator` to get 
 1. Ensure a single successful build is run (sync with ART to confirm).  You can also check for your new image name in both ART and CI ImageStreams by checking [CI registries](/how-tos/use-registries-in-build-farm/#how-do-i-gain-access-to-qci):
 
     ```console
-    $ podman login -u=$(oc --context app.ci whoami) -p=$(oc --context app.ci whoami -t) quay-proxy.ci.openshift.org --authfile /tmp/t.c
+    $ podman login -u=$(oc --context core-ci whoami) -p=$(oc --context core-ci whoami -t) quay-proxy.ci.openshift.org --authfile /tmp/t.c
     $ oc image info quay-proxy.ci.openshift.org/openshift/ci:ocp_4.15_cluster-config-api -a /tmp/t.c | head -n2  # looking for the 'cluster-config-api' name in the CI ImageStream for 4.15
     Name:          quay-proxy.ci.openshift.org/openshift/ci:ocp_4.15_cluster-config-api
     Digest:        sha256:59ec20828d39a8b7c971d2d6e6142d2b3c4a45996038fe0d19ada0372a775598

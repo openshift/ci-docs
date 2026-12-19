@@ -58,7 +58,7 @@ Quay holds the image bits for CI (`quay.io/openshift/ci`). `app.ci` is not a sec
 | Task | Details |
 |---|---|
 | Declare `promotion:` in `ci-operator` config | Same YAML shape (`namespace` / `name` / `tag`). No special QCI fields. |
-| Pull published images via quay-proxy | `quay-proxy.ci.openshift.org/openshift/ci:<namespace>_<name>_<tag>` after logging in with an `app.ci` token (see below). |
+| Pull published images via quay-proxy | `quay-proxy.ci.openshift.org/openshift/ci:<namespace>_<name>_<tag>` after logging in with a `core-ci` token (see below). |
 | Reference ImageStream-style names in config | `base_images`, `from:`, Dockerfile `FROM registry.ci…` entries resolve through CI to the QCI float. |
 | Debug a live job’s builds | Ephemeral build-farm registries (`registry.buildNN…`) for `ci-op-*` namespaces. |
 
@@ -100,7 +100,7 @@ Think of three buckets of images:
 3. Pull what you need:
 
 ```bash
-podman login -u=$(oc --context app.ci whoami) -p=$(oc --context app.ci whoami -t) quay-proxy.ci.openshift.org --authfile /tmp/t.c
+podman login -u=$(oc --context core-ci whoami) -p=$(oc --context core-ci whoami -t) quay-proxy.ci.openshift.org --authfile /tmp/t.c
 podman pull quay-proxy.ci.openshift.org/openshift/ci:<namespace>_<name>_<tag> --authfile /tmp/t.c
 ```
 
@@ -112,7 +112,7 @@ Keep using the familiar names (`ocp/4.x:…`, `ci/…`, builder tags, and so on)
 
 ### Someone integrating automation (bots, mirrors, dashboards)
 
-- **Read path:** authenticate to quay-proxy with an `app.ci` ServiceAccount (same RBAC model as elsewhere on `app.ci`).  
+- **Read path:** authenticate to quay-proxy with a `core-ci` ServiceAccount (TokenReview and image-pull RBAC are on `core-ci`).  
 - **Write path to QCI:** reserved for CI promotion and Test Platform tooling — not for ad-hoc user pushes.  
 - **Write path to `registry.ci.openshift.org` for “put this QCI image back on app.ci”:** only through the controlled reverse-mirror config, not by pointing promotion at an arbitrary external registry.
 
@@ -125,37 +125,37 @@ Related deeper background: [Images in CI](/internals/images-in-ci/) (platform in
 # Common Questions
 
 ## How do I gain access to QCI?
-The access control to the images in QCI is delegated to the [RBACs](/how-tos/rbac/) on `app.ci`.
+The access control to the images in QCI is delegated to the [RBACs](/how-tos/rbac/) on `core-ci`.
 This is done to reduce the effort of managing users in different places.
-The access to QCI has to be through a reverse proxy serving `quay-proxy.ci.openshift.org` and only pull permission is granted.
+The access to QCI has to be through a reverse proxy serving `quay-proxy.ci.openshift.org` (hosted on `core-ci`) and only pull permission is granted.
 
 ### Human Users
-Create a pull request to include a Rover group that the user belongs to as a subject in the rolebinding `qci-image-puller` in [the release repo](https://github.com/openshift/release/blob/main/clusters/app.ci/assets/admin_qci-image-puller_rbac.yaml). 
+Create a pull request to include a Rover group that the user belongs to as a subject in the rolebinding `qci-image-puller` in [the release repo](https://github.com/openshift/release/blob/main/clusters/core-ci/qci/admin_qci-image-puller_rbac.yaml). 
 ```yaml
 - kind: Group
   name: <rover-group>
   apiGroup: rbac.authorization.k8s.io
 ```
-The change will be applied automatically to the `app.ci` cluster after merging. Note that the group has to be on `app.ci` cluster, i.e., `app.ci` is included `clusters` if it
+The change will be applied automatically to the `core-ci` cluster after merging. Note that the group has to be on `core-ci`, i.e., `core-ci` is included under `clusters` if it
 is specified in [this config file](https://github.com/openshift/release/blob/main/core-services/sync-rover-groups/_config.yaml).
 ```yaml
   <rover-group>:
     clusters:
-    - app.ci
+    - core-ci
 ```
-Provided that `oc` has logged in to the [app.ci](https://console-openshift-console.apps.ci.l2s4.p1.openshiftapps.com/) cluster and context set as app.ci, the user may pull images from QCI such as `quay-proxy.ci.openshift.org/openshift/ci:ci_ci-operator_latest`
+Provided that `oc` has logged in to the [core-ci](https://console-openshift-console.apps.master.ci.devcluster.openshift.com/) cluster and context set as core-ci, the user may pull images from QCI such as `quay-proxy.ci.openshift.org/openshift/ci:ci_ci-operator_latest`
 by the following commands:
 
 ```console
-$ podman login -u=$(oc --context app.ci whoami) -p=$(oc --context app.ci whoami -t) quay-proxy.ci.openshift.org --authfile /tmp/t.c
+$ podman login -u=$(oc --context core-ci whoami) -p=$(oc --context core-ci whoami -t) quay-proxy.ci.openshift.org --authfile /tmp/t.c
 $ podman pull quay-proxy.ci.openshift.org/openshift/ci:ci_ci-operator_latest --authfile /tmp/t.c --platform linux/amd64
 ```
-Note: if you do not wish to set/rename the context to `app.ci`, you will need to remove `--context app.ci` from above command.
+Note: if you do not wish to set/rename the context to `core-ci`, you will need to remove `--context core-ci` from above command.
 
 ### Token For Programmatic Access to QCI
-If you're developing an integration with QCI, an OpenShift `ServiceAccount` on `app.ci` should be used. Write a
+If you're developing an integration with QCI, an OpenShift `ServiceAccount` on `core-ci` should be used. Write a
 pull request to the [`openshift/release`](https://github.com/openshift/release) repository that adds a new directory under
-the `release/clusters/app.ci/registry-access` directory. In this directory, provide an `OWNERS` file to allow your team
+the `clusters/core-ci/registry-access` directory. In this directory, provide an `OWNERS` file to allow your team
 to make changes to your manifests and an `admin_manifest.yaml` file that creates your `ServiceAccount` and associated
 [RBAC](/how-tos/rbac/):
 
@@ -227,14 +227,14 @@ subjects:
     namespace: my-project
 ```
 
-After the pull request is merged, the manifests will be automatically applied to `app.ci`.
+After the pull request is merged, the manifests will be automatically applied to `core-ci`.
 Members of group `my-project-admins` can then [create a bound token](https://docs.redhat.com/en/documentation/openshift_container_platform/4.13/html/authentication_and_authorization/bound-service-account-tokens#bound-sa-tokens-configuring-externally_bound-service-account-tokens) for the ServiceAccount and log in to quay-proxy.
 
 Prefer short-lived tokens. Avoid long-lived ServiceAccount secrets when possible ([Kubernetes guidance](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#create-token)). Admins own token rotation if a token leaks.
 
 ```bash
-# mint a short-lived token for the ServiceAccount on app.ci
-TOKEN=$(oc --context app.ci -n my-project create token image-puller --duration=24h)
+# mint a short-lived token for the ServiceAccount on core-ci
+TOKEN=$(oc --context core-ci -n my-project create token image-puller --duration=24h)
 
 # IMPORTANT: do NOT use -u="$(oc whoami)" for a ServiceAccount.
 # oc whoami returns system:serviceaccount:<ns>:<name>, which contains ":" and breaks
@@ -244,7 +244,7 @@ podman login -u image-puller -p "$TOKEN" quay-proxy.ci.openshift.org --authfile 
 podman pull quay-proxy.ci.openshift.org/openshift/ci:ci_ci-operator_latest --authfile /tmp/qci.json
 ```
 
-`quay-proxy` validates that `-p` is a valid `app.ci` token. For ServiceAccounts it does not require the `-u` value to match `system:serviceaccount:…`.
+`quay-proxy` validates that `-p` is a valid `core-ci` token. For ServiceAccounts it does not require the `-u` value to match `system:serviceaccount:…`.
 
 
 ## How can I access images that were built during a specific job execution?
