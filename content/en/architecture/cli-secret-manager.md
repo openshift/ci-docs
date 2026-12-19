@@ -27,7 +27,6 @@ Members of a Rover group can create, update, and delete secrets in their collect
 
 Before using the Secret Manager CLI, make sure you have the following installed:
 
-- [**gcloud CLI**](https://cloud.google.com/sdk/gcloud) – Required for the initial authentication (`login` command). Follow the [installation instructions](https://cloud.google.com/sdk/docs/install) for your platform.
 - **podman** or **docker** – The CLI runs inside a container. Set `CONTAINER_ENGINE=docker` if using Docker instead of the default podman.
 
 ## Initial setup
@@ -54,9 +53,7 @@ To start using the Secret Manager CLI:
    sm login
    ```
 
-3. The first command you need to run is `login`. This will open a browser window and authenticate you through Red Hat SSO.
-   Temporarily, `login` signs you in twice, one after the other: first to Google Cloud, then to Red Hat SSO. Complete both in your browser.
-   Credentials are cached locally. The Red Hat SSO sign-in expires after about an hour; when needed, `sm list -c` opens your browser again to renew it.
+3. Run `sm login` and sign in through Red Hat SSO in your browser. Your session lasts about an hour. Run `sm login` again to renew it.
 
    To clear cached credentials and log out, run:
 
@@ -267,9 +264,8 @@ To see the metadata associated with a secret, use the `describe` command:
 sm describe -c my-collection aws/access-key-id
 ```
 
-This prints the secret's creation date and the ownership metadata that was
-provided when it was created (Jira project, rotation instructions, and request
-information):
+This prints the secret's creation date and current ownership metadata (Jira
+project, rotation instructions, and request information):
 
 ```
 Created:               2026-08-10 15:36:59 UTC
@@ -317,6 +313,19 @@ For more details, run:
 ```sh
 sm update --help
 ```
+
+## Updating a secret's metadata
+
+Use `update-metadata` to change the Jira project, rotation instructions, or request information (without changing the secret value):
+
+```sh
+sm update-metadata -c my-collection aws/access-key-id \
+  --jira-project DPTP \
+  --rotation-instructions "Rotate quarterly via the cloud console" \
+  --request-information "https://issues.redhat.com/browse/DPTP-1234"
+```
+
+Supply at least one option. Omitted fields stay unchanged. To clear rotation instructions or request information, use `none` (for example, `--request-information=none`). You can change the Jira project but cannot clear it.
 
 ## Deleting a secret
 
@@ -419,7 +428,7 @@ In the following examples, `sm` stands for `./hack/secret-manager.sh`.
 ## Getting started
 
 - `sm login`  
-  Authorize into Google Cloud using Red Hat SSO.
+  Sign in to the Secret Manager CLI using Red Hat SSO.
 - `sm clean`  
   Remove cached credentials and log out.
 
@@ -446,6 +455,10 @@ In the following examples, `sm` stands for `./hack/secret-manager.sh`.
 
 - `sm update -c my-collection aws/my-secret --from-literal "new value"`  
   Update a secret with a new literal string.
+
+## Update a secret's metadata
+
+- `sm update-metadata -c my-collection aws/my-secret --jira-project DPTP`
 
 ## Delete a secret
 
